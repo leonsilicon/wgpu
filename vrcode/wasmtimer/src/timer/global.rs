@@ -133,7 +133,10 @@ fn schedule_callback(timer: Arc<Mutex<Timer>>, when: Duration) {
         return;
     }
 
-    let callback = Closure::once(cb);
+    // The browser calls this across a boundary that catches panics under `panic = "unwind"`, so
+    // wasm-bindgen asks for `UnwindSafe`. It runs at most once, and a panic in it unlocks the timer
+    // and clears `IN_CALLBACK` as it unwinds.
+    let callback = Closure::once_assert_unwind_safe(cb);
     let handle = set_timeout(
         callback.as_ref().unchecked_ref(),
         i32::try_from(when.as_millis()).unwrap_or(0),

@@ -13,7 +13,7 @@ jobs:
   libraries:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rm rust-toolchain.toml && rustup toolchain install $TOOLCHAIN --profile minimal -c rust-src -t wasm32-unknown-unknown && rustup default $TOOLCHAIN
       - run: cargo check --keep-going --target wasm32-unknown-unknown -Zbuild-std=std,panic_unwind
         working-directory: vrcode/libraries
@@ -27,7 +27,7 @@ jobs:
       matrix:
         target: [wasm32-unknown-unknown, x86_64-unknown-linux-gnu]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rm rust-toolchain.toml && rustup toolchain install $TOOLCHAIN --profile minimal -t wasm32-unknown-unknown && rustup default $TOOLCHAIN
       - run: cargo check -p wgpu --target ${{ matrix.target }}
         working-directory: vrcode/libraries
@@ -40,9 +40,9 @@ jobs:
         # What the compiler does by itself, and the older exceptions that more browsers know.
         flags: ["-Cpanic=unwind", "-Cpanic=unwind -Cllvm-args=-wasm-use-legacy-eh=true", "-Cpanic=unwind -Cllvm-args=-wasm-use-legacy-eh=false"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rm rust-toolchain.toml && rustup toolchain install $TOOLCHAIN --profile minimal -c rust-src -t wasm32-unknown-unknown && rustup default $TOOLCHAIN
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: 24 }
       - name: Tools
         run: |

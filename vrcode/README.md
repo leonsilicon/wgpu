@@ -7,4 +7,6 @@ the browser is `UnwindSafe`; `wgpu/src/backend/webgpu.rs` asserts it for its fou
 - Only the crate `wgpu` is the fork's. `wgpu/Cargo.toml` takes naga, wgpu-core, wgpu-hal and wgpu-types from crates.io.
 - Upstream's workflows are deleted on this branch. `.github/workflows/unwind.yml` checks the change:
   `vrcode/libraries` compiles the libraries of VRCode's pages, and `vrcode/catch` catches a real panic in Node.
+- `vrcode/wasmtimer` is wasmtimer 0.4.6 with the same change to its one closure (`src/timer/global.rs`). Drop it once
+  a release of wasmtimer compiles with `-Cpanic=unwind`.
 - For a new wgpu: branch from its tag, carry over the commits, and change the pinned versions in `wgpu/Cargo.toml`.
