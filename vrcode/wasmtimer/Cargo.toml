@@ -30,8 +30,6 @@ wasm-bindgen-futures = "0.4"
 serde_json = "^1.0"
 
 [lib]
-crate-type = ["cdylib", "rlib"]
+crate-type = ["rlib"]
 
 [workspace]
-members = ["examples/nodejs-example"]
-resolver = "2"
