@@ -1,0 +1,20 @@
+[package]
+name = "vrcode-libraries"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# The libraries of VRCode's pages that hand closures to the browser.
+[dependencies]
+wgpu = { path = "../../wgpu", default-features = false, features = ["std", "wgsl", "webgpu", "webgl"] }
+wasmtimer = "=0.4.6"
+gloo-net = { version = "=0.8.0", default-features = false, features = ["http", "websocket"] }
+gloo-timers = { version = "=0.4.1", features = ["futures"] }
+futures-timer = { version = "=3.0.4", features = ["wasm-bindgen"] }
+wasm-streams = "=0.5.0"
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "=0.4.80"
+js-sys = "=0.3.107"
+web-sys = "=0.3.107"
+
+[workspace]

@@ -1,0 +1,73 @@
+name: unwind
+on:
+  push:
+    branches: ["vrcode-*"]
+  workflow_dispatch:
+
+env:
+  # VRCode's own (rust-toolchain.toml).
+  TOOLCHAIN: nightly-2026-10-01
+  CARGO_TERM_COLOR: never
+
+jobs:
+  libraries:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rm rust-toolchain.toml && rustup toolchain install $TOOLCHAIN --profile minimal -c rust-src -t wasm32-unknown-unknown && rustup default $TOOLCHAIN
+      - run: cargo check --keep-going --target wasm32-unknown-unknown -Zbuild-std=std,panic_unwind
+        working-directory: vrcode/libraries
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS: -Cpanic=unwind
+
+  unchanged:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [wasm32-unknown-unknown, x86_64-unknown-linux-gnu]
+    steps:
+      - uses: actions/checkout@v4
+      - run: rm rust-toolchain.toml && rustup toolchain install $TOOLCHAIN --profile minimal -t wasm32-unknown-unknown && rustup default $TOOLCHAIN
+      - run: cargo check -p wgpu --target ${{ matrix.target }}
+        working-directory: vrcode/libraries
+
+  catch:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # What the compiler does by itself, and the older exceptions that more browsers know.
+        flags: ["-Cpanic=unwind", "-Cpanic=unwind -Cllvm-args=-wasm-use-legacy-eh=true", "-Cpanic=unwind -Cllvm-args=-wasm-use-legacy-eh=false"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: rm rust-toolchain.toml && rustup toolchain install $TOOLCHAIN --profile minimal -c rust-src -t wasm32-unknown-unknown && rustup default $TOOLCHAIN
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Tools
+        run: |
+          mkdir -p ~/tools
+          curl -fsSL https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz | tar xz -C ~/tools --strip-components=1
+          npm i --prefix ~/tools binaryen@latest
+          echo "$HOME/tools" >> $GITHUB_PATH; echo "$HOME/tools/node_modules/.bin" >> $GITHUB_PATH
+      - name: Build
+        working-directory: vrcode/catch
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS: ${{ matrix.flags }} -Clink-arg=--keep-section=target_features -C target-feature=+simd128,+bulk-memory,+nontrapping-fptoint,+sign-ext,+mutable-globals
+        run: |
+          cargo build --release --target wasm32-unknown-unknown -Zbuild-std=std,panic_unwind
+          wasm-bindgen target/wasm32-unknown-unknown/release/vrcode_catch.wasm --target nodejs --out-dir out
+      - run: node check.cjs
+        working-directory: vrcode/catch
+      - name: After wasm-opt, with Rexc's options
+        if: ${{ !cancelled() }}
+        working-directory: vrcode/catch
+        run: |
+          ls -l out/*.wasm
+          wasm-opt -O3 --enable-simd --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals -o out/vrcode_catch_bg.wasm out/vrcode_catch_bg.wasm
+          ls -l out/*.wasm
+          node check.cjs
+      - name: Which exceptions
+        if: ${{ !cancelled() }}
+        working-directory: vrcode/catch
+        run: wasm-opt --all-features out/vrcode_catch_bg.wasm --print 2>/dev/null | grep -oE "try_table|\(try |\(try$|throw_ref|rethrow" | sort | uniq -c || true
